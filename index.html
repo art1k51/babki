@@ -1,0 +1,898 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Капитал</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      --bg: var(--tg-theme-bg-color, #0f1115);
+      --sec-bg: var(--tg-theme-secondary-bg-color, #181b22);
+      --card: #1f232c;
+      --text: var(--tg-theme-text-color, #f4f6fa);
+      --hint: var(--tg-theme-hint-color, #8d96a5);
+      --accent: var(--tg-theme-button-color, #4c8bf5);
+      --ok: #2ecc71;
+      --danger: #ff5c5c;
+      --warn: #f5a623;
+      --border: rgba(255, 255, 255, 0.08);
+      --radius: 16px;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 92px;
+      overflow-x: hidden;
+    }
+
+    .privacy-blur .money { filter: blur(8px); user-select: none; }
+
+    /* Header & Dashboard */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 16px 6px;
+    }
+    .topbar h1 { margin: 0; font-size: 20px; font-weight: 700; }
+    .icon-btns { display: flex; gap: 8px; }
+    .icon-btn {
+      width: 36px; height: 36px; border-radius: 12px;
+      border: 1px solid var(--border); background: var(--sec-bg);
+      color: var(--text); font-size: 16px; cursor: pointer;
+      display: grid; place-items: center;
+    }
+
+    .hero {
+      margin: 8px 16px 14px;
+      padding: 18px;
+      background: linear-gradient(145deg, #1f2533, #151821);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+    }
+    .mode-switch {
+      display: inline-flex;
+      background: rgba(255,255,255,0.06);
+      border-radius: 10px;
+      padding: 3px;
+      margin-bottom: 12px;
+    }
+    .mode-switch button {
+      border: none; background: transparent; color: var(--hint);
+      padding: 5px 10px; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .mode-switch button.active { background: var(--accent); color: #fff; }
+
+    .net-label { font-size: 12px; color: var(--hint); }
+    .net-value {
+      font-size: 32px; font-weight: 800; letter-spacing: -0.5px;
+      margin: 4px 0 12px; transition: color 0.3s;
+    }
+    .net-value.flash { color: var(--ok); }
+
+    .stats-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .stat-box {
+      background: rgba(255,255,255,0.04);
+      border-radius: 12px; padding: 10px 12px;
+    }
+    .stat-box .lbl { font-size: 11px; color: var(--hint); }
+    .stat-box .val { font-size: 16px; font-weight: 700; margin-top: 2px; }
+    .stat-box .val.ok { color: var(--ok); }
+    .stat-box .val.danger { color: var(--danger); }
+
+    /* Distribution bar */
+    .dist-bar {
+      display: flex; height: 7px; border-radius: 99px; overflow: hidden;
+      background: rgba(255,255,255,0.08); margin-top: 14px; gap: 2px;
+    }
+    .dist-seg { height: 100%; transition: width 0.35s ease; }
+    .dist-legend {
+      display: flex; gap: 12px; flex-wrap: wrap; margin-top: 8px;
+      font-size: 11px; color: var(--hint);
+    }
+    .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; }
+
+    /* Goal bar */
+    .goal-card {
+      margin: 0 16px 14px; padding: 12px 14px;
+      background: var(--sec-bg); border: 1px solid var(--border);
+      border-radius: var(--radius); cursor: pointer;
+    }
+    .goal-top { display: flex; justify-content: space-between; font-size: 13px; font-weight: 600; }
+    .goal-track {
+      height: 8px; border-radius: 99px; background: rgba(255,255,255,0.08);
+      margin-top: 8px; overflow: hidden;
+    }
+    .goal-fill { height: 100%; background: var(--ok); border-radius: 99px; transition: width 0.4s; }
+    .goal-sub { font-size: 11px; color: var(--hint); margin-top: 6px; display: flex; justify-content: space-between; }
+
+    /* Tabs */
+    .tabs {
+      display: grid; grid-template-columns: repeat(3, 1fr);
+      gap: 6px; margin: 0 16px 12px;
+      background: var(--sec-bg); padding: 4px; border-radius: 14px;
+    }
+    .tab-btn {
+      border: none; background: transparent; color: var(--hint);
+      padding: 9px 6px; border-radius: 10px; font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    .tab-btn.active { background: var(--card); color: var(--text); }
+
+    /* Section & Cards */
+    .section { padding: 0 16px; }
+    .group-title {
+      font-size: 12px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.6px; color: var(--hint); margin: 14px 4px 8px;
+      display: flex; justify-content: space-between;
+    }
+
+    .swipe-wrap {
+      position: relative; overflow: hidden; border-radius: var(--radius);
+      margin-bottom: 8px;
+    }
+    .swipe-bg {
+      position: absolute; inset: 0; background: var(--danger);
+      display: flex; align-items: center; justify-content: flex-end;
+      padding-right: 18px; font-weight: 700; font-size: 13px; color: #fff;
+    }
+    .card {
+      position: relative; z-index: 2;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 12px 14px; background: var(--sec-bg);
+      border: 1px solid var(--border); border-radius: var(--radius);
+      cursor: pointer; transition: transform 0.2s ease;
+      touch-action: pan-y;
+    }
+    .card-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .badge {
+      width: 38px; height: 38px; border-radius: 12px;
+      display: grid; place-items: center; font-weight: 800; font-size: 13px;
+      color: #fff; flex-shrink: 0;
+    }
+    .card-info { min-width: 0; }
+    .card-name {
+      font-size: 15px; font-weight: 600; white-space: nowrap;
+      overflow: hidden; text-overflow: ellipsis; display: flex; align-items: center; gap: 6px;
+    }
+    .card-meta { font-size: 11px; color: var(--hint); margin-top: 2px; display: flex; gap: 6px; flex-wrap: wrap; }
+    .pill-debt {
+      font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 6px;
+      background: rgba(255, 92, 92, 0.16); color: var(--danger);
+    }
+    .stale-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--warn); display: inline-block; }
+    .card-right { text-align: right; flex-shrink: 0; margin-left: 8px; }
+    .card-amount { font-size: 16px; font-weight: 700; }
+    .card-sub { font-size: 11px; color: var(--hint); margin-top: 2px; }
+
+    .add-btn {
+      width: 100%; padding: 13px; margin-top: 8px;
+      border-radius: var(--radius); border: 1px dashed rgba(255,255,255,0.2);
+      background: transparent; color: var(--accent);
+      font-size: 14px; font-weight: 600; cursor: pointer;
+    }
+
+    /* Steam slider box */
+    .steam-box {
+      margin: 8px 0 12px; padding: 12px 14px;
+      background: var(--sec-bg); border: 1px solid var(--border);
+      border-radius: var(--radius); font-size: 13px;
+    }
+    .steam-box input[type="range"] { width: 100%; margin-top: 8px; accent-color: var(--accent); }
+
+    /* Chart */
+    .chart-card {
+      background: var(--sec-bg); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 14px; margin-bottom: 12px;
+    }
+    .chart-svg { width: 100%; height: 160px; display: block; }
+    .primary-btn {
+      width: 100%; padding: 13px; border: none; border-radius: 14px;
+      background: var(--accent); color: #fff; font-size: 15px; font-weight: 700; cursor: pointer;
+    }
+    .danger-btn {
+      width: 100%; padding: 12px; border: none; border-radius: 14px;
+      background: rgba(255,92,92,0.16); color: var(--danger);
+      font-size: 14px; font-weight: 700; cursor: pointer; margin-top: 8px;
+    }
+
+    /* Bottom Sheet Modal */
+    .overlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.6);
+      display: none; align-items: flex-end; z-index: 50;
+    }
+    .overlay.open { display: flex; }
+    .sheet {
+      width: 100%; max-height: 88vh; overflow-y: auto;
+      background: var(--card); border-radius: 22px 22px 0 0;
+      padding: 18px 16px 28px; animation: slideUp 0.2s ease;
+    }
+    @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+    .sheet h3 { margin: 0 0 14px; font-size: 18px; }
+    .field { margin-bottom: 12px; }
+    .field label { display: block; font-size: 12px; color: var(--hint); margin-bottom: 5px; }
+    .field input, .field select {
+      width: 100%; padding: 12px; border-radius: 12px;
+      border: 1px solid var(--border); background: var(--bg);
+      color: var(--text); font-size: 16px; outline: none;
+    }
+    .seg-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 12px; }
+    .seg-tabs button {
+      padding: 10px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--bg); color: var(--hint); font-weight: 600; cursor: pointer;
+    }
+    .seg-tabs button.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+    /* PIN Lock Screen */
+    .pin-screen {
+      position: fixed; inset: 0; z-index: 100; background: var(--bg);
+      display: none; flex-direction: column; align-items: center; justify-content: center;
+      padding: 24px;
+    }
+    .pin-screen.open { display: flex; }
+    .pin-dots { display: flex; gap: 14px; margin: 20px 0 28px; }
+    .pin-dot { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--hint); }
+    .pin-dot.filled { background: var(--accent); border-color: var(--accent); }
+    .pin-pad { display: grid; grid-template-columns: repeat(3, 72px); gap: 14px; }
+    .pin-key {
+      height: 58px; border-radius: 16px; border: 1px solid var(--border);
+      background: var(--sec-bg); color: var(--text); font-size: 22px; font-weight: 700; cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- PIN Screen -->
+  <div id="pinScreen" class="pin-screen">
+    <h2>🔒 Введите PIN-код</h2>
+    <div class="pin-dots" id="pinDots">
+      <div class="pin-dot"></div><div class="pin-dot"></div><div class="pin-dot"></div><div class="pin-dot"></div>
+    </div>
+    <div class="pin-pad" id="pinPad"></div>
+  </div>
+
+  <!-- Top Bar -->
+  <div class="topbar">
+    <h1>Капитал</h1>
+    <div class="icon-btns">
+      <button class="icon-btn" id="btnPrivacy" title="Скрыть суммы">👁</button>
+      <button class="icon-btn" id="btnSettings" title="Настройки">⚙️</button>
+    </div>
+  </div>
+
+  <!-- Hero Dashboard -->
+  <div class="hero">
+    <div class="mode-switch">
+      <button id="modeAll" class="active">Весь капитал</button>
+      <button id="modeLiquid">Только ликвидные</button>
+    </div>
+    <div class="net-label">Чистый капитал</div>
+    <div class="net-value money" id="netWorth">0 ₽</div>
+    <div class="stats-row">
+      <div class="stat-box">
+        <div class="lbl">Всего активов</div>
+        <div class="val ok money" id="totalAssets">0 ₽</div>
+      </div>
+      <div class="stat-box">
+        <div class="lbl">Долги и кредиты</div>
+        <div class="val danger money" id="totalDebts">0 ₽</div>
+      </div>
+    </div>
+    <div class="dist-bar" id="distBar"></div>
+    <div class="dist-legend" id="distLegend"></div>
+  </div>
+
+  <!-- Goal Progress -->
+  <div class="goal-card" id="goalCard">
+    <div class="goal-top">
+      <span id="goalName">🎯 Подушка безопасности</span>
+      <span id="goalPct">0%</span>
+    </div>
+    <div class="goal-track"><div class="goal-fill" id="goalFill" style="width:0%"></div></div>
+    <div class="goal-sub">
+      <span class="money" id="goalCurrent">0 ₽</span>
+      <span class="money" id="goalTarget">из 500 000 ₽</span>
+    </div>
+  </div>
+
+  <!-- Tabs -->
+  <div class="tabs">
+    <button class="tab-btn active" data-tab="assets">Активы</button>
+    <button class="tab-btn" data-tab="debts">Долги</button>
+    <button class="tab-btn" data-tab="history">Динамика</button>
+  </div>
+
+  <!-- Tab Contents -->
+  <div class="section" id="tab-assets"></div>
+  <div class="section" id="tab-debts" style="display:none"></div>
+  <div class="section" id="tab-history" style="display:none"></div>
+
+  <!-- Bottom Sheet -->
+  <div class="overlay" id="overlay">
+    <div class="sheet" id="sheetContent"></div>
+  </div>
+
+  <script>
+    // Впишите сюда адрес вашего backend.py (например: "https://my-app.onrender.com")
+    const API_BASE = "";
+
+    const tg = window.Telegram?.WebApp;
+    if (tg) { tg.ready(); tg.expand(); }
+
+    const haptic = (type = "light") => {
+      try { tg?.HapticFeedback?.impactOccurred(type); } catch {}
+    };
+
+    const DEFAULT_STATE = {
+      usdRate: 95,
+      steamDiscount: 25,
+      pin: "",
+      goal: { name: "Подушка безопасности", target: 500000 },
+      assets: [
+        { id: "ozon", name: "Озон Банк", category: "banks", amount: 0, currency: "RUB", color: "#005bff", badge: "OZ", liquid: true },
+        { id: "tbank", name: "Т-Банк", category: "banks", amount: 0, currency: "RUB", color: "#ffdd2d", badge: "Т", liquid: true },
+        { id: "sber", name: "Сбербанк", category: "banks", amount: 0, currency: "RUB", color: "#21a038", badge: "СБ", liquid: true },
+        { id: "alfa", name: "Альфа-Банк", category: "banks", amount: 0, currency: "RUB", color: "#ef3124", badge: "А", liquid: true },
+        { id: "mts", name: "МТС Банк", category: "banks", amount: 0, currency: "RUB", color: "#e30611", badge: "М", liquid: true },
+        { id: "gpb", name: "Газпромбанк", category: "banks", amount: 0, currency: "RUB", color: "#1d4ed8", badge: "ГП", liquid: true },
+        { id: "uralsib", name: "Уралсиб", category: "banks", amount: 0, currency: "RUB", color: "#4c1d95", badge: "УС", liquid: true },
+        { id: "rshb", name: "Россельхоз", category: "banks", amount: 0, currency: "RUB", color: "#15803d", badge: "РС", liquid: true },
+        { id: "otp", name: "ОТП Банк", category: "banks", amount: 0, currency: "RUB", color: "#65a30d", badge: "ОТ", liquid: true },
+        { id: "crypto", name: "Крипта", category: "invest", amount: 0, currency: "USD", color: "#f7931a", badge: "₿", liquid: true },
+        { id: "stocks", name: "Акции", category: "invest", amount: 0, currency: "RUB", color: "#6366f1", badge: "📈", liquid: false },
+        { id: "gold", name: "Золото", category: "invest", amount: 0, currency: "RUB", color: "#d97706", badge: "Au", liquid: false },
+        { id: "tech", name: "Техника", category: "property", amount: 0, currency: "RUB", color: "#475569", badge: "💻", liquid: false },
+        { id: "steam", name: "Steam", category: "property", amount: 0, currency: "RUB", color: "#1b2838", badge: "ST", liquid: false, isSteam: true }
+      ],
+      debts: [],
+      history: []
+    };
+
+    let state = structuredClone(DEFAULT_STATE);
+    let currentTab = "assets";
+    let liquidOnly = false;
+    let privacyMode = false;
+    let lastNetWorth = 0;
+
+    // === Helpers ===
+    const fmt = (n) => Math.round(n).toLocaleString("ru-RU") + " ₽";
+    const assetRub = (a) => {
+      let v = Number(a.amount) || 0;
+      if (a.currency === "USD") v *= Number(state.usdRate || 95);
+      if (a.id === "steam" || a.isSteam) v *= (1 - (Number(state.steamDiscount || 0) / 100));
+      return v;
+    };
+    const daysAgoText = (iso) => {
+      if (!iso) return "";
+      const days = Math.floor((Date.now() - new Date(iso).getTime()) / 86400000);
+      if (days <= 0) return "сегодня";
+      if (days === 1) return "вчера";
+      return `${days} дн. назад`;
+    };
+    const isStale = (iso) => iso && (Date.now() - new Date(iso).getTime()) > 14 * 86400000;
+
+    // === Storage & API Sync ===
+    async function loadData() {
+      const local = localStorage.getItem("capital_state_v2");
+      if (local) {
+        try { state = { ...structuredClone(DEFAULT_STATE), ...JSON.parse(local) }; } catch {}
+      }
+
+      if (API_BASE) {
+        try {
+          const res = await fetch(`${API_BASE}/api/state`, {
+            headers: { "X-Telegram-Init-Data": tg?.initData || "" }
+          });
+          if (res.ok) {
+            const json = await res.json();
+            if (json.data) state = { ...structuredClone(DEFAULT_STATE), ...json.data };
+            if (json.rates?.usd_rub) state.usdRate = Number(json.rates.usd_rub.toFixed(2));
+          }
+        } catch {}
+      } else if (tg?.CloudStorage) {
+        tg.CloudStorage.getItem("capital_state_v2", (err, val) => {
+          if (!err && val) {
+            try { state = { ...structuredClone(DEFAULT_STATE), ...JSON.parse(val) }; render(); } catch {}
+          }
+        });
+      }
+
+      if (state.pin) openPinLock();
+      render();
+    }
+
+    async function persist() {
+      const raw = JSON.stringify(state);
+      localStorage.setItem("capital_state_v2", raw);
+      if (tg?.CloudStorage && raw.length < 4000) {
+        try { tg.CloudStorage.setItem("capital_state_v2", raw); } catch {}
+      }
+      if (API_BASE) {
+        fetch(`${API_BASE}/api/state`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "X-Telegram-Init-Data": tg?.initData || ""
+          },
+          body: JSON.stringify({ data: state })
+        }).catch(() => {});
+      }
+    }
+
+    // === Animated Counter ===
+    function animateValue(el, start, end, duration = 350) {
+      if (start === end) { el.textContent = fmt(end); return; }
+      const t0 = performance.now();
+      el.classList.add("flash");
+      const step = (now) => {
+        const p = Math.min(1, (now - t0) / duration);
+        const val = start + (end - start) * (1 - Math.pow(1 - p, 3));
+        el.textContent = fmt(val);
+        if (p < 1) requestAnimationFrame(step);
+        else setTimeout(() => el.classList.remove("flash"), 250);
+      };
+      requestAnimationFrame(step);
+    }
+
+    // === Render Dashboard ===
+    function render() {
+      const filteredAssets = liquidOnly ? state.assets.filter(a => a.liquid) : state.assets;
+      const totalA = filteredAssets.reduce((s, a) => s + assetRub(a), 0);
+      const totalD = state.debts
+        .filter(d => d.direction !== "owed_to_me")
+        .reduce((s, d) => s + (Number(d.amount) || 0), 0);
+      const net = totalA - totalD;
+
+      animateValue(document.getElementById("netWorth"), lastNetWorth, net);
+      lastNetWorth = net;
+      document.getElementById("totalAssets").textContent = fmt(totalA);
+      document.getElementById("totalDebts").textContent = fmt(totalD);
+
+      // Distribution bar
+      const cats = [
+        { key: "banks", label: "Банки", color: "#4c8bf5" },
+        { key: "invest", label: "Инвестиции", color: "#f5a623" },
+        { key: "property", label: "Имущество", color: "#a855f7" }
+      ];
+      const bar = document.getElementById("distBar");
+      const leg = document.getElementById("distLegend");
+      bar.innerHTML = ""; leg.innerHTML = "";
+      cats.forEach(c => {
+        const sum = filteredAssets.filter(a => a.category === c.key).reduce((s, a) => s + assetRub(a), 0);
+        const pct = totalA > 0 ? (sum / totalA) * 100 : 0;
+        bar.innerHTML += `<div class="dist-seg" style="width:${pct}%;background:${c.color}"></div>`;
+        leg.innerHTML += `<span><i class="dot" style="background:${c.color}"></i>${c.label} ${Math.round(pct)}%</span>`;
+      });
+
+      // Goal
+      const gTarget = Number(state.goal?.target || 0);
+      const gPct = gTarget > 0 ? Math.max(0, Math.min(100, Math.round((net / gTarget) * 100))) : 0;
+      document.getElementById("goalName").textContent = "🎯 " + (state.goal?.name || "Цель");
+      document.getElementById("goalPct").textContent = gPct + "%";
+      document.getElementById("goalFill").style.width = gPct + "%";
+      document.getElementById("goalCurrent").textContent = fmt(Math.max(0, net));
+      document.getElementById("goalTarget").textContent = "из " + fmt(gTarget);
+
+      renderAssets();
+      renderDebts();
+      renderHistory();
+    }
+
+    // === Render Assets ===
+    function renderAssets() {
+      const wrap = document.getElementById("tab-assets");
+      const groups = [
+        { key: "banks", title: "Банки" },
+        { key: "invest", title: `Инвестиции и рынки (1$ = ${state.usdRate} ₽)` },
+        { key: "property", title: "Техника и цифровые активы" }
+      ];
+      let html = "";
+      groups.forEach(g => {
+        const items = state.assets.filter(a => a.category === g.key);
+        const gSum = items.reduce((s, a) => s + assetRub(a), 0);
+        html += `<div class="group-title"><span>${g.title}</span><span class="money">${fmt(gSum)}</span></div>`;
+        items.forEach(a => {
+          const bankDebt = state.debts
+            .filter(d => d.type === "bank" && d.bankId === a.id && d.direction !== "owed_to_me")
+            .reduce((s, d) => s + Number(d.amount || 0), 0);
+          const rub = assetRub(a);
+          const sub = a.currency === "USD"
+            ? `${Number(a.amount || 0).toLocaleString("ru-RU")} $`
+            : (a.isSteam ? `номинал ${fmt(a.amount || 0)} (−${state.steamDiscount}%)` : "");
+          const upd = daysAgoText(a.updatedAt);
+
+          html += `
+            <div class="swipe-wrap">
+              <div class="card" onclick="openAssetSheet('${a.id}')">
+                <div class="card-left">
+                  <div class="badge" style="background:${a.color || '#3b82f6'}">${a.badge || a.name[0]}</div>
+                  <div class="card-info">
+                    <div class="card-name">
+                      ${a.name}
+                      ${isStale(a.updatedAt) ? '<span class="stale-dot" title="Давно не обновлялся"></span>' : ''}
+                    </div>
+                    <div class="card-meta">
+                      ${bankDebt > 0 ? `<span class="pill-debt money">Кредит −${fmt(bankDebt)}</span>` : ''}
+                      ${upd ? `<span>обн. ${upd}</span>` : ''}
+                    </div>
+                  </div>
+                </div>
+                <div class="card-right">
+                  <div class="card-amount money">${fmt(rub)}</div>
+                  ${sub ? `<div class="card-sub money">${sub}</div>` : ''}
+                </div>
+              </div>
+            </div>`;
+        });
+      });
+
+      html += `
+        <div class="steam-box">
+          <div style="display:flex;justify-content:space-between">
+            <span>🎮 Дисконт вывода Steam</span>
+            <strong>−${state.steamDiscount}%</strong>
+          </div>
+          <input type="range" min="0" max="50" value="${state.steamDiscount}"
+            oninput="state.steamDiscount=Number(this.value);persist();render();" />
+        </div>
+        <button class="add-btn" onclick="openAddAssetSheet()">+ Добавить актив</button>`;
+      wrap.innerHTML = html;
+    }
+
+    // === Render Debts ===
+    function renderDebts() {
+      const wrap = document.getElementById("tab-debts");
+      const bankDebts = state.debts.filter(d => d.type === "bank");
+      const oweFriends = state.debts.filter(d => d.type === "friend" && d.direction !== "owed_to_me");
+      const owedToMe = state.debts.filter(d => d.type === "friend" && d.direction === "owed_to_me");
+
+      const makeCard = (d, color) => {
+        const meta = [];
+        if (d.payDay) meta.push(`платеж ${d.payDay}-го`);
+        if (d.graceDay) meta.push(`грейс до ${d.graceDay}-го`);
+        if (d.note) meta.push(d.note);
+        return `
+          <div class="swipe-wrap" data-debt-id="${d.id}">
+            <div class="swipe-bg">Погасить / Удалить</div>
+            <div class="card debt-card" data-id="${d.id}" onclick="openDebtSheet('${d.id}')">
+              <div class="card-left">
+                <div class="badge" style="background:${color}">${d.type === 'bank' ? '🏦' : '👤'}</div>
+                <div class="card-info">
+                  <div class="card-name">${d.name}</div>
+                  <div class="card-meta">${meta.join(" · ") || "Нажми для редактирования"}</div>
+                </div>
+              </div>
+              <div class="card-right">
+                <div class="card-amount money" style="color:${d.direction === 'owed_to_me' ? 'var(--ok)' : 'var(--danger)'}">
+                  ${d.direction === 'owed_to_me' ? '+' : '−'}${fmt(d.amount)}
+                </div>
+              </div>
+            </div>
+          </div>`;
+      };
+
+      wrap.innerHTML = `
+        <div class="group-title"><span>Кредиты банкам</span></div>
+        ${bankDebts.length ? bankDebts.map(d => makeCard(d, "#ef4444")).join("") : '<div style="color:var(--hint);font-size:13px;padding:6px 4px">Кредитов нет</div>'}
+        <div class="group-title"><span>Я должен людям</span></div>
+        ${oweFriends.length ? oweFriends.map(d => makeCard(d, "#f59e0b")).join("") : '<div style="color:var(--hint);font-size:13px;padding:6px 4px">Долгов нет</div>'}
+        <div class="group-title"><span>Мне должны</span></div>
+        ${owedToMe.length ? owedToMe.map(d => makeCard(d, "#2ecc71")).join("") : '<div style="color:var(--hint);font-size:13px;padding:6px 4px">Никто не должен</div>'}
+        <button class="add-btn" onclick="openDebtSheet()">+ Добавить кредит или долг</button>
+      `;
+
+      // Attach swipe-left to delete/mark paid
+      wrap.querySelectorAll(".debt-card").forEach(card => {
+        let startX = 0, dx = 0;
+        card.addEventListener("touchstart", e => { startX = e.touches[0].clientX; dx = 0; }, { passive: true });
+        card.addEventListener("touchmove", e => {
+          dx = Math.min(0, e.touches[0].clientX - startX);
+          if (dx < -10) card.style.transform = `translateX(${dx}px)`;
+        }, { passive: true });
+        card.addEventListener("touchend", () => {
+          if (dx < -85) {
+            haptic("medium");
+            const id = card.dataset.id;
+            state.debts = state.debts.filter(x => x.id !== id);
+            persist(); render();
+          } else {
+            card.style.transform = "translateX(0)";
+          }
+        });
+      });
+    }
+
+    // === Render History Chart ===
+    function renderHistory() {
+      const wrap = document.getElementById("tab-history");
+      const pts = state.history || [];
+      let svg = `<div style="color:var(--hint);font-size:13px;text-align:center;padding:30px 0">Нажмите «Зафиксировать итог», чтобы начать график динамики</div>`;
+      if (pts.length >= 2) {
+        const vals = pts.map(p => p.net);
+        const min = Math.min(...vals), max = Math.max(...vals);
+        const range = max - min || 1;
+        const coords = pts.map((p, i) => {
+          const x = (i / (pts.length - 1)) * 280 + 10;
+          const y = 135 - ((p.net - min) / range) * 110;
+          return `${x},${y}`;
+        }).join(" ");
+        svg = `
+          <svg class="chart-svg" viewBox="0 0 300 150">
+            <polyline fill="none" stroke="var(--ok)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" points="${coords}" />
+          </svg>`;
+      }
+
+      wrap.innerHTML = `
+        <div class="chart-card">${svg}</div>
+        <button class="primary-btn" onclick="takeSnapshot()">📸 Зафиксировать текущий итог</button>
+        <div class="group-title" style="margin-top:16px"><span>История снапшотов</span></div>
+        ${pts.slice().reverse().map(p => `
+          <div class="card" style="margin-bottom:8px;cursor:default">
+            <div><div class="card-name">${p.date}</div><div class="card-meta">Активы: ${fmt(p.assets)} · Долги: ${fmt(p.debts)}</div></div>
+            <div class="card-amount money">${fmt(p.net)}</div>
+          </div>`).join("")}
+      `;
+    }
+
+    function takeSnapshot() {
+      haptic("medium");
+      const assets = state.assets.reduce((s, a) => s + assetRub(a), 0);
+      const debts = state.debts.filter(d => d.direction !== "owed_to_me").reduce((s, d) => s + Number(d.amount || 0), 0);
+      state.history = state.history || [];
+      state.history.push({
+        date: new Date().toLocaleDateString("ru-RU"),
+        assets, debts, net: assets - debts
+      });
+      persist(); render();
+    }
+
+    // === Bottom Sheet Helpers ===
+    const overlay = document.getElementById("overlay");
+    const sheet = document.getElementById("sheetContent");
+    const closeSheet = () => overlay.classList.remove("open");
+    overlay.addEventListener("click", e => { if (e.target === overlay) closeSheet(); });
+
+    function openAssetSheet(id) {
+      haptic("light");
+      const a = state.assets.find(x => x.id === id);
+      if (!a) return;
+      let mode = "set";
+      sheet.innerHTML = `
+        <h3>${a.name} (${a.currency})</h3>
+        <div class="seg-tabs">
+          <button id="mSet" class="active">Задать остаток</button>
+          <button id="mDelta">+ / − к сумме</button>
+        </div>
+        <div class="field">
+          <label id="amtLbl">Новый остаток (${a.currency})</label>
+          <input id="amtInput" type="number" inputmode="decimal" value="${a.amount}" autofocus />
+        </div>
+        <button class="primary-btn" id="saveAssetBtn">Сохранить</button>
+        <button class="danger-btn" id="delAssetBtn">Удалить счет</button>
+      `;
+      overlay.classList.add("open");
+
+      const inp = document.getElementById("amtInput");
+      document.getElementById("mSet").onclick = (e) => {
+        mode = "set"; e.target.classList.add("active");
+        document.getElementById("mDelta").classList.remove("active");
+        document.getElementById("amtLbl").textContent = `Новый остаток (${a.currency})`;
+        inp.value = a.amount;
+      };
+      document.getElementById("mDelta").onclick = (e) => {
+        mode = "delta"; e.target.classList.add("active");
+        document.getElementById("mSet").classList.remove("active");
+        document.getElementById("amtLbl").textContent = `Прибавить или вычесть (например -2500)`;
+        inp.value = "";
+      };
+      document.getElementById("saveAssetBtn").onclick = () => {
+        const v = Number(inp.value) || 0;
+        a.amount = mode === "set" ? Math.max(0, v) : Math.max(0, Number(a.amount || 0) + v);
+        a.updatedAt = new Date().toISOString();
+        haptic("medium"); persist(); render(); closeSheet();
+      };
+      document.getElementById("delAssetBtn").onclick = () => {
+        state.assets = state.assets.filter(x => x.id !== id);
+        persist(); render(); closeSheet();
+      };
+    }
+
+    function openAddAssetSheet() {
+      haptic("light");
+      sheet.innerHTML = `
+        <h3>Новый актив</h3>
+        <div class="field"><label>Название</label><input id="naName" placeholder="Например: Наличные" /></div>
+        <div class="row-2">
+          <div class="field">
+            <label>Категория</label>
+            <select id="naCat">
+              <option value="banks">Банки / Наличные</option>
+              <option value="invest">Инвестиции</option>
+              <option value="property">Имущество</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Валюта</label>
+            <select id="naCur"><option value="RUB">RUB ₽</option><option value="USD">USD $</option></select>
+          </div>
+        </div>
+        <div class="field"><label>Сумма</label><input id="naAmt" type="number" inputmode="decimal" value="0" /></div>
+        <button class="primary-btn" id="naSave">Добавить</button>
+      `;
+      overlay.classList.add("open");
+      document.getElementById("naSave").onclick = () => {
+        const name = document.getElementById("naName").value.trim();
+        if (!name) return;
+        const cat = document.getElementById("naCat").value;
+        state.assets.push({
+          id: "a_" + Date.now(),
+          name,
+          category: cat,
+          currency: document.getElementById("naCur").value,
+          amount: Number(document.getElementById("naAmt").value) || 0,
+          color: "#4c8bf5",
+          badge: name.slice(0, 2).toUpperCase(),
+          liquid: cat === "banks",
+          updatedAt: new Date().toISOString()
+        });
+        haptic("medium"); persist(); render(); closeSheet();
+      };
+    }
+
+    function openDebtSheet(id) {
+      haptic("light");
+      const existing = id ? state.debts.find(x => x.id === id) : null;
+      const banksOpts = state.assets.filter(a => a.category === "banks")
+        .map(b => `<option value="${b.id}" ${existing?.bankId === b.id ? 'selected' : ''}>${b.name}</option>`).join("");
+
+      sheet.innerHTML = `
+        <h3>${existing ? "Редактировать долг" : "Новый кредит или долг"}</h3>
+        <div class="row-2">
+          <div class="field">
+            <label>Тип</label>
+            <select id="dType">
+              <option value="bank" ${existing?.type === "bank" ? "selected" : ""}>Кредит банку</option>
+              <option value="friend" ${existing?.type === "friend" ? "selected" : ""}>Долг человеку</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Направление</label>
+            <select id="dDir">
+              <option value="owe" ${existing?.direction !== "owed_to_me" ? "selected" : ""}>Я должен</option>
+              <option value="owed_to_me" ${existing?.direction === "owed_to_me" ? "selected" : ""}>Мне должны</option>
+            </select>
+          </div>
+        </div>
+        <div class="field" id="dBankWrap"><label>Банк</label><select id="dBank">${banksOpts}</select></div>
+        <div class="field"><label>Название / Имя</label><input id="dName" value="${existing?.name || ""}" placeholder="Например: Артем или Кредитка Т-Банк" /></div>
+        <div class="field"><label>Сумма (₽)</label><input id="dAmt" type="number" inputmode="decimal" value="${existing?.amount || ""}" /></div>
+        <div class="row-2">
+          <div class="field"><label>День платежа (1–31)</label><input id="dPay" type="number" min="1" max="31" value="${existing?.payDay || ""}" /></div>
+          <div class="field"><label>Конец грейса (1–31)</label><input id="dGrace" type="number" min="1" max="31" value="${existing?.graceDay || ""}" /></div>
+        </div>
+        <div class="field"><label>Комментарий</label><input id="dNote" value="${existing?.note || ""}" placeholder="За ужин / ипотека" /></div>
+        <button class="primary-btn" id="dSave">Сохранить</button>
+        ${existing ? '<button class="danger-btn" id="dDel">Удалить</button>' : ''}
+      `;
+      overlay.classList.add("open");
+
+      const typeSel = document.getElementById("dType");
+      const toggleBank = () => {
+        document.getElementById("dBankWrap").style.display = typeSel.value === "bank" ? "block" : "none";
+      };
+      typeSel.onchange = toggleBank; toggleBank();
+
+      document.getElementById("dSave").onclick = () => {
+        const type = typeSel.value;
+        const bankId = type === "bank" ? document.getElementById("dBank").value : null;
+        const bankName = bankId ? state.assets.find(a => a.id === bankId)?.name : "";
+        const name = document.getElementById("dName").value.trim() || bankName || "Долг";
+        const obj = {
+          id: existing?.id || "d_" + Date.now(),
+          type, bankId, name,
+          direction: document.getElementById("dDir").value,
+          amount: Number(document.getElementById("dAmt").value) || 0,
+          payDay: document.getElementById("dPay").value ? Number(document.getElementById("dPay").value) : null,
+          graceDay: document.getElementById("dGrace").value ? Number(document.getElementById("dGrace").value) : null,
+          note: document.getElementById("dNote").value.trim()
+        };
+        if (existing) Object.assign(existing, obj);
+        else state.debts.push(obj);
+        haptic("medium"); persist(); render(); closeSheet();
+      };
+      if (existing) {
+        document.getElementById("dDel").onclick = () => {
+          state.debts = state.debts.filter(x => x.id !== existing.id);
+          persist(); render(); closeSheet();
+        };
+      }
+    }
+
+    // === Goal & Settings ===
+    document.getElementById("goalCard").onclick = () => {
+      sheet.innerHTML = `
+        <h3>Финансовая цель</h3>
+        <div class="field"><label>Название</label><input id="gName" value="${state.goal?.name || ""}" /></div>
+        <div class="field"><label>Целевая сумма (₽)</label><input id="gTarget" type="number" value="${state.goal?.target || 500000}" /></div>
+        <button class="primary-btn" id="gSave">Сохранить</button>
+      `;
+      overlay.classList.add("open");
+      document.getElementById("gSave").onclick = () => {
+        state.goal = { name: document.getElementById("gName").value.trim() || "Цель", target: Number(document.getElementById("gTarget").value) || 0 };
+        persist(); render(); closeSheet();
+      };
+    };
+
+    document.getElementById("btnSettings").onclick = () => {
+      sheet.innerHTML = `
+        <h3>Настройки</h3>
+        <div class="field"><label>Курс USD → RUB</label><input id="sUsd" type="number" step="0.1" value="${state.usdRate}" /></div>
+        <div class="field"><label>4-значный PIN-код (оставьте пустым, чтобы выключить)</label><input id="sPin" type="password" maxlength="4" inputmode="numeric" value="${state.pin || ""}" /></div>
+        <button class="primary-btn" id="sSave">Сохранить</button>
+      `;
+      overlay.classList.add("open");
+      document.getElementById("sSave").onclick = () => {
+        state.usdRate = Number(document.getElementById("sUsd").value) || 95;
+        const p = document.getElementById("sPin").value.trim();
+        state.pin = /^\d{4}$/.test(p) ? p : "";
+        persist(); render(); closeSheet();
+      };
+    };
+
+    // === PIN Lock ===
+    function openPinLock() {
+      const scr = document.getElementById("pinScreen");
+      const pad = document.getElementById("pinPad");
+      const dots = document.querySelectorAll(".pin-dot");
+      let entered = "";
+      scr.classList.add("open");
+      pad.innerHTML = ["1","2","3","4","5","6","7","8","9","","0","⌫"]
+        .map(k => k ? `<button class="pin-key" data-k="${k}">${k}</button>` : `<div></div>`).join("");
+      pad.onclick = (e) => {
+        const k = e.target.dataset?.k;
+        if (!k) return;
+        haptic("light");
+        if (k === "⌫") entered = entered.slice(0, -1);
+        else if (entered.length < 4) entered += k;
+        dots.forEach((d, i) => d.classList.toggle("filled", i < entered.length));
+        if (entered.length === 4) {
+          if (entered === state.pin) scr.classList.remove("open");
+          else { haptic("heavy"); entered = ""; dots.forEach(d => d.classList.remove("filled")); }
+        }
+      };
+    }
+
+    // === Controls ===
+    document.getElementById("btnPrivacy").onclick = () => {
+      privacyMode = !privacyMode;
+      document.body.classList.toggle("privacy-blur", privacyMode);
+      haptic("light");
+    };
+    document.getElementById("modeAll").onclick = (e) => {
+      liquidOnly = false; e.target.classList.add("active");
+      document.getElementById("modeLiquid").classList.remove("active"); render();
+    };
+    document.getElementById("modeLiquid").onclick = (e) => {
+      liquidOnly = true; e.target.classList.add("active");
+      document.getElementById("modeAll").classList.remove("active"); render();
+    };
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.onclick = () => {
+        haptic("light");
+        currentTab = btn.dataset.tab;
+        document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b === btn));
+        ["assets", "debts", "history"].forEach(t => {
+          document.getElementById("tab-" + t).style.display = t === currentTab ? "block" : "none";
+        });
+      };
+    });
+
+    loadData();
+  </script>
+</body>
+</html>
